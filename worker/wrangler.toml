@@ -1,0 +1,11 @@
+name = "jv-intake"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+account_id = "3d6f49a30ce4b7972ca56c599f7f1100"
+workers_dev = true
+
+[vars]
+LOCATION_ID = "UPPOPTGzWHNSjvwnwlA4"
+
+[observability]
+enabled = true

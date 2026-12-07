@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jacked Vegan Client Questionnaire</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0d0b">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#05aa00;--g-dark:#048a00;--g-soft:#e9f8e8;--ink:#141714;--mute:#5d665d;--line:#dfe4de;--bg:#f4f6f2;--card:#fff;--err:#c62828;--r:14px}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,.mont{font-family:Montserrat,Inter,sans-serif}
+.hero{background:#0b0d0b;color:#fff;text-align:center;padding:28px 20px 76px}
+.hero img{width:min(220px,58vw);height:auto;display:block;margin:0 auto 18px}
+.hero h1{font-size:clamp(22px,5.6vw,30px);font-weight:800;line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
+.hero p{max-width:560px;margin:0 auto 8px;color:#cfd6cf;font-size:15.5px}
+.hero p.wait{color:#fff;font-weight:600;margin-top:12px;display:inline-flex;gap:8px;align-items:center;background:rgba(5,170,0,.16);border:1px solid rgba(5,170,0,.45);padding:7px 14px;border-radius:999px;font-size:14px}
+.wrap{max-width:640px;margin:-52px auto 0;padding:0 14px 120px}
+.card{background:var(--card);border-radius:20px;box-shadow:0 10px 40px rgba(11,13,11,.10),0 1px 3px rgba(11,13,11,.06);overflow:hidden}
+.prog{position:sticky;top:0;z-index:5;background:var(--card);padding:16px 20px 14px;border-bottom:1px solid var(--line)}
+.prog-top{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:9px}
+.prog-step{font-size:12.5px;font-weight:600;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.prog-pct{font-size:13px;font-weight:600;color:var(--g-dark)}
+.bar{height:8px;border-radius:99px;background:#e8ece7;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--g),#3cd335);border-radius:99px;transition:width .35s ease}
+.step{display:none;padding:24px 20px 8px;animation:fade .3s ease}
+.step.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.step h2{font-size:22px;font-weight:800;margin:0 0 20px;letter-spacing:-.01em}
+.q{margin:0 0 22px}
+.q>label,.q>.lbl{display:block;font-weight:600;font-size:15.5px;margin:0 0 8px;line-height:1.4}
+.req{color:var(--g);margin-left:3px}
+input[type=text],input[type=email],input[type=tel],input[type=date],select,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:#fbfcfa;border:1.5px solid var(--line);border-radius:12px;padding:13px 14px;transition:border-color .15s,box-shadow .15s,background .15s;-webkit-appearance:none;appearance:none}
+textarea{resize:none;min-height:52px;overflow:hidden;line-height:1.45}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%235d665d' stroke-width='2' fill='none'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:38px}
+input::placeholder,textarea::placeholder{color:#99a199}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);background:#fff;box-shadow:0 0 0 4px rgba(5,170,0,.14)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts.stack{flex-direction:column}
+.opt{position:relative;cursor:pointer}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt span{display:flex;align-items:center;gap:10px;padding:11px 15px;border:1.5px solid var(--line);border-radius:12px;background:#fbfcfa;font-size:15px;font-weight:500;transition:all .15s;min-height:46px;user-select:none}
+.opt span::before{content:"";flex:0 0 18px;height:18px;border:1.8px solid #b9c2b8;border-radius:5px;background:#fff;transition:all .15s}
+.opt input[type=radio]+span::before{border-radius:50%}
+.opt input:checked+span{border-color:var(--g);background:var(--g-soft);color:#0d3b0b}
+.opt input:checked+span::before{background:var(--g) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10'%3E%3Cpath d='M1 5l3.5 3.5L11 1.5' stroke='white' stroke-width='2.2' fill='none'/%3E%3C/svg%3E") center/11px no-repeat;border-color:var(--g)}
+.opt input[type=radio]:checked+span::before{background:#fff;box-shadow:inset 0 0 0 4px var(--g)}
+.opt input:focus-visible+span{box-shadow:0 0 0 4px rgba(5,170,0,.18)}
+.opts.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opts.grid .opt span{height:100%;font-size:14px}
+.note{display:flex;gap:12px;background:var(--g-soft);border:1px solid #c5ebc3;border-radius:var(--r);padding:14px 16px;margin:4px 0 22px;font-size:15px}
+.note p{margin:0}
+.note svg{flex:0 0 22px;margin-top:2px}
+.err-msg{display:none;color:var(--err);font-size:13.5px;margin-top:6px;font-weight:500}
+.q.bad .err-msg{display:block}
+.q.bad input,.q.bad textarea,.q.bad select{border-color:var(--err)}
+.q.bad .opt span{border-color:#efb4b4}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:10;padding:12px 14px calc(12px + env(safe-area-inset-bottom));background:rgba(244,246,242,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.nav-in{max-width:640px;margin:0 auto;display:flex;gap:10px}
+.btn{font:600 16px Inter,sans-serif;border:0;border-radius:12px;padding:15px 20px;cursor:pointer;transition:transform .08s,background .15s,opacity .15s;min-height:52px}
+.btn:active{transform:scale(.98)}
+.btn-back{background:#fff;color:var(--ink);border:1.5px solid var(--line);flex:0 0 auto}
+.btn-next{background:var(--g);color:#fff;flex:1;font-family:Montserrat,Inter,sans-serif;font-weight:700;letter-spacing:.01em}
+.btn-next:hover{background:var(--g-dark)}
+.btn[disabled]{opacity:.6;cursor:default}
+.btn-back[hidden]{display:none}
+.saved{max-width:640px;margin:14px auto 0;text-align:center;font-size:13px;color:var(--mute)}
+.form-err{display:none;margin:0 20px 18px;padding:12px 14px;border-radius:12px;background:#fdecec;color:var(--err);font-size:14.5px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+footer{text-align:center;color:var(--mute);font-size:13px;margin-top:22px}
+@media (min-width:700px){.hero{padding:40px 20px 86px}.step{padding:30px 34px 10px}.prog{padding:18px 34px 14px}.nav{position:static;background:none;border:0;backdrop-filter:none;padding:0 34px 30px}.nav-in{max-width:none}.wrap{padding-bottom:60px}.opts.grid{grid-template-columns:1fr 1fr 1fr}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="assets/logo.png" alt="Jacked Vegans" width="1186" height="774">
+  <h1>⭐ Welcome to the Jacked Vegans Academy ⭐</h1>
+  <p>Please, fill out this questionnaire in as much detail as possible. We'll use this information to build out your initial nutrition and training plans</p>
+  <p class="wait"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#05aa00" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>After submitting, please wait 2 business days to receive your plans.</p>
+</header>
+
+<main class="wrap">
+  <form class="card" id="f" novalidate autocomplete="on">
+    <div class="prog">
+      <div class="prog-top"><span class="prog-step" id="stepLbl"></span><span class="prog-pct" id="pct">0%</span></div>
+      <div class="bar"><i id="barFill"></i></div>
+    </div>
+    <div id="steps"></div>
+    <div class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="_hp" tabindex="-1" autocomplete="off"></label></div>
+    <div class="form-err" id="formErr"></div>
+    <div class="nav"><div class="nav-in">
+      <button type="button" class="btn btn-back" id="back" hidden>Back</button>
+      <button type="submit" class="btn btn-next" id="next">Next</button>
+    </div></div>
+  </form>
+  <p class="saved" id="saved">Your answers save on this device as you go.</p>
+  <footer>Jacked Vegans</footer>
+</main>
+
+<script>
+const SURVEY = {"surveyId": "RnCvAP2G5GpCx36QSneQ", "name": "Jacked Vegan Client Questionnaire", "steps": [{"title": "Personal Information", "questions": [{"tag": "full_name", "type": "text", "label": "Full Name", "placeholder": "Full Name", "required": true}, {"tag": "email", "type": "email", "label": "Email", "placeholder": "Please share a Gmail account", "required": true}, {"tag": "phone", "type": "text", "label": "Phone", "placeholder": "Make sure to download and associate Telegram with the number you provide", "required": true}, {"tag": "date_of_birth", "type": "date", "label": "Date of birth", "placeholder": "Date of birth", "required": false}, {"tag": "TCiOz4AEapce29pvkL5D", "type": "text", "label": "What do you do for a living?", "placeholder": "", "required": true, "fieldId": "TCiOz4AEapce29pvkL5D", "fieldKey": "contact.what_do_you_do_for_a_living", "dataType": "TEXT"}]}, {"title": "Personal Information", "questions": [{"tag": "country", "type": "select", "label": "Country", "placeholder": "Country", "required": false}, {"tag": "state", "type": "text", "label": "State", "placeholder": "State", "required": true}, {"tag": "city", "type": "text", "label": "City", "placeholder": "City", "required": true}, {"tag": "address", "type": "text", "label": "Address", "placeholder": "Address", "required": true}, {"tag": "postal_code", "type": "text", "label": "Postal code", "placeholder": "Postal Code", "required": true}]}, {"title": "Personal Information", "questions": [{"tag": "GR8RJO3eGLQmMG1LK67t", "type": "text", "label": "Who can we thank for the referral, or how did you hear about us? ", "placeholder": "", "required": true, "fieldId": "GR8RJO3eGLQmMG1LK67t", "fieldKey": "contact.who_can_we_thank_for_the_referral_or_how_did_you_hear_about_us", "dataType": "TEXT"}, {"tag": "sOGtsDU6ALFwKrn1qc5M", "type": "checkbox", "label": "May we share your images on social media channels?", "placeholder": "", "required": true, "fieldId": "sOGtsDU6ALFwKrn1qc5M", "fieldKey": "contact.may_we_share_your_images_on_social_media_channels", "dataType": "CHECKBOX", "options": ["Yes", "No"]}, {"tag": "WQRYmrgRfB7noekhhOK4", "type": "checkbox", "label": "Would you like to be left anonymous?", "placeholder": "", "required": true, "fieldId": "WQRYmrgRfB7noekhhOK4", "fieldKey": "contact.would_you_like_to_be_left_anonymous", "dataType": "CHECKBOX", "options": ["Yes", "No"]}, {"tag": "XDkljAoFhwcC4d4rfmcY", "type": "text", "label": "What's your Instagram handle? (Ex. @julianhierro)", "placeholder": "(Ex. @julianhierro)", "required": true, "fieldId": "XDkljAoFhwcC4d4rfmcY", "fieldKey": "contact.whats_your_instagram_handle_ex_julianhierro", "dataType": "TEXT"}, {"tag": "8XelVleLTQExmGe3BZN1", "type": "text", "label": "Why did you decide to sign up with Jacked Vegans?", "placeholder": "", "required": true, "fieldId": "8XelVleLTQExmGe3BZN1", "fieldKey": "contact.why_did_you_decide_to_sign_up_with_jacked_vegans", "dataType": "TEXT"}]}, {"title": "Personal Information", "questions": [{"tag": "zySvlVsClwxJ98BSVcz3", "type": "text", "label": "What's your age?", "placeholder": "", "required": true, "fieldId": "zySvlVsClwxJ98BSVcz3", "fieldKey": "contact.whats_your_age", "dataType": "TEXT"}, {"tag": "loj7Rmpoypv8iCfmcFn1", "type": "checkbox", "label": "Gender", "placeholder": "", "required": true, "fieldId": "loj7Rmpoypv8iCfmcFn1", "fieldKey": "contact.gender", "dataType": "CHECKBOX", "options": ["Male", "Female"]}, {"tag": "gXaZuggttMMFyakhhhcn", "type": "text", "label": "What's your shirt size?", "placeholder": "", "required": true, "fieldId": "gXaZuggttMMFyakhhhcn", "fieldKey": "contact.whats_your_shirt_size", "dataType": "TEXT"}]}, {"title": "Body Measurements", "questions": [{"tag": "BWxphO1YxC58D9vDgPVR", "type": "text", "label": "Height (US, example 5'11\")", "placeholder": "", "required": true, "fieldId": "BWxphO1YxC58D9vDgPVR", "fieldKey": "contact.height_us_example_511", "dataType": "TEXT"}, {"tag": "EIZeIg3RMaAqMQ0UJwsb", "type": "text", "label": "Current Weight", "placeholder": "Current Weight", "required": true, "fieldId": "EIZeIg3RMaAqMQ0UJwsb", "fieldKey": "contact.current_weight", "dataType": "TEXT"}]}, {"title": "Goals", "questions": [{"tag": "EQViDqbPeR3uiC3egudY", "type": "single_options", "label": "What is your PRIMARY Goal?", "placeholder": "", "required": true, "fieldId": "EQViDqbPeR3uiC3egudY", "fieldKey": "contact.what_is_your_primary_goal", "dataType": "SINGLE_OPTIONS", "options": ["Fat Loss", "Muscle Gain", "Improve Health", "Improve Sports Performance"]}, {"tag": "KI6yOvmLCRZmh3a7GQGB", "type": "text", "label": "What are your immediate goals - what would you like to achieve in the next 4-6 weeks?", "placeholder": "", "required": true, "fieldId": "KI6yOvmLCRZmh3a7GQGB", "fieldKey": "contact.what_are_your_immediate_goals__what_would_you_like_to_achieve_in_the_next_46_weeks", "dataType": "TEXT"}, {"tag": "u4ApAkb1JFndFIWO6vwx", "type": "text", "label": "What are your long-term goals? Be as specific as possible. Get to a certain body fat? Bench a certain amount? Improve your max number of pull-ups?", "placeholder": "", "required": true, "fieldId": "u4ApAkb1JFndFIWO6vwx", "fieldKey": "contact.what_are_your_longterm_goals_be_as_specific_as_possible_get_to_a_certain_body_fat_bench_a_certain_amount_improve_your_max_number_of_pullups", "dataType": "TEXT"}]}, {"title": "Training", "questions": [{"tag": "c87FG2B6obj5ricVLxO4", "type": "text", "label": "Do you have any injuries/condition I need to know about?", "placeholder": "Low back pain, arthritis, shoulder injury", "required": true, "fieldId": "c87FG2B6obj5ricVLxO4", "fieldKey": "contact.do_you_have_any_injuriescondition_i_need_to_know_about", "dataType": "TEXT"}, {"tag": "WBgyv6zqK7ZyGiFhopUC", "type": "text", "label": "Are you currently training consistently? (at least 3 times a week)", "placeholder": "", "required": true, "fieldId": "WBgyv6zqK7ZyGiFhopUC", "fieldKey": "contact.are_you_currently_training_consistently_at_least_3_times_a_week", "dataType": "TEXT"}, {"tag": "ued5U7D0jjsCKWDQtmnL", "type": "text", "label": "Have you ever trained consistently for more than six months?", "placeholder": "", "required": true, "fieldId": "ued5U7D0jjsCKWDQtmnL", "fieldKey": "contact.have_you_ever_trained_consistently_for_more_than_six_months", "dataType": "TEXT"}]}, {"title": "Training", "questions": [{"tag": "KpMOjFkSPOvbABpwPag9", "type": "multiple_options", "label": "Which of the following lifts are you comfortable with performing unsupervised, and with the proper form?", "placeholder": "", "required": true, "fieldId": "KpMOjFkSPOvbABpwPag9", "fieldKey": "contact.which_of_the_following_lifts_are_you_comfortable_with_performing_unsupervised_and_with_the_proper_form", "dataType": "MULTIPLE_OPTIONS", "options": ["Deadlift", "Squat", "Bench Press", "Incline Bench Press", "Barbell Row", "None of the above"]}, {"tag": "t023lsNmocJiG0KLFK7h", "type": "text", "label": "Describe any past experience you've had with a coach, specifically relating to training.", "placeholder": "", "required": true, "fieldId": "t023lsNmocJiG0KLFK7h", "fieldKey": "contact.describe_any_past_experience_youve_had_with_a_coach_specifically_relating_to_training", "dataType": "TEXT"}, {"tag": "eAATsrWpUzzK79OIpnlf", "type": "radio", "label": "How many days per week are you able to exercise?", "placeholder": "", "required": true, "fieldId": "eAATsrWpUzzK79OIpnlf", "fieldKey": "contact.how_many_days_per_week_are_you_able_to_exercise", "dataType": "RADIO", "options": ["2", "3", "4", "5", "6"]}]}, {"title": "Athlete's Info", "questions": [{"tag": "OWFuGqlPVqjoJ0ENsbHJ", "type": "text", "label": "Are you a physique competitor?", "placeholder": "", "required": true, "fieldId": "OWFuGqlPVqjoJ0ENsbHJ", "fieldKey": "contact.are_you_a_physique_competitor", "dataType": "TEXT"}, {"tag": "hF6zYUVaC4pfqvzarLvE", "type": "text", "label": "What's your category?", "placeholder": "", "required": true, "fieldId": "hF6zYUVaC4pfqvzarLvE", "fieldKey": "contact.whats_your_category", "dataType": "TEXT"}, {"tag": "T0juapwkM5AmgjRAfI7P", "type": "text", "label": "When's your next show?", "placeholder": "", "required": true, "fieldId": "T0juapwkM5AmgjRAfI7P", "fieldKey": "contact.whens_your_next_show", "dataType": "TEXT"}, {"tag": "x9z9XDbtCgRwkmbd9nfa", "type": "text", "label": "What do you feel your biggest weaknesses are?", "placeholder": "", "required": true, "fieldId": "x9z9XDbtCgRwkmbd9nfa", "fieldKey": "contact.what_do_you_feel_your_biggest_weaknesses_are", "dataType": "TEXT"}, {"tag": "cZtcQb2dF8DyBFURdvl2", "type": "text", "label": "Describe your current training ", "placeholder": "", "required": true, "fieldId": "cZtcQb2dF8DyBFURdvl2", "fieldKey": "contact.describe_your_current_training", "dataType": "TEXT"}]}, {"title": "Nutrition", "questions": [{"tag": "otSVRvRULek5ACBwhJo9", "type": "large_text", "label": "Which foods do you most enjoy eating? (We're going to use this to build your meal plan, so please be specific)", "placeholder": "", "required": true, "fieldId": "otSVRvRULek5ACBwhJo9", "fieldKey": "contact.which_foods_do_you_most_enjoy_eating_were_going_to_use_this_to_build_your_meal_plan_so_please_be_specific", "dataType": "LARGE_TEXT"}, {"tag": "Ty3wahFd7eAD1MBZrTOE", "type": "text", "label": "Which foods do you dislike eating?", "placeholder": "", "required": true, "fieldId": "Ty3wahFd7eAD1MBZrTOE", "fieldKey": "contact.which_foods_do_you_dislike_eating", "dataType": "TEXT"}, {"tag": "BA9mrjoAzVtSnsZhkUha", "type": "text", "label": "Do you have food allergies or sensitivities? ", "placeholder": "", "required": true, "fieldId": "BA9mrjoAzVtSnsZhkUha", "fieldKey": "contact.do_you_have_food_allergies_or_sensitivities", "dataType": "TEXT"}, {"tag": "2mOTcSeSUYQScCSJupj1", "type": "text", "label": "List all supplements you use", "placeholder": "", "required": true, "fieldId": "2mOTcSeSUYQScCSJupj1", "fieldKey": "contact.list_all_supplements_you_use", "dataType": "TEXT"}]}, {"title": "Nutrition", "questions": [{"tag": "w9iYIMMRZ70OKBdNHXRX", "type": "text", "label": "Are you currently tracking calories and macronutrients?", "placeholder": "", "required": true, "fieldId": "w9iYIMMRZ70OKBdNHXRX", "fieldKey": "contact.are_you_currently_tracking_calories_and_macronutrients", "dataType": "TEXT"}, {"tag": "Rkon0ghEQ6hQmThX8ywC", "type": "text", "label": "Have you ever tracked your calories and macros?", "placeholder": "", "required": true, "fieldId": "Rkon0ghEQ6hQmThX8ywC", "fieldKey": "contact.have_you_ever_tracked_your_calories_and_macros", "dataType": "TEXT"}, {"tag": "8gkXr3lXwMMnq8qAiRRs", "type": "text", "label": "Do you know how to track calories and macros?", "placeholder": "", "required": true, "fieldId": "8gkXr3lXwMMnq8qAiRRs", "fieldKey": "contact.do_you_know_how_to_track_calories_and_macros", "dataType": "TEXT"}, {"tag": "9RAr0yFF16KehkM60YEM", "type": "text", "label": "What's your current macro and caloric intake? ", "placeholder": "", "required": true, "fieldId": "9RAr0yFF16KehkM60YEM", "fieldKey": "contact.whats_your_current_macro_and_caloric_intake", "dataType": "TEXT"}]}, {"title": "Equipment", "questions": [{"tag": "grSreIWuiFEWSYrjzbNl", "type": "radio", "label": "Where will you workout? ", "placeholder": "", "required": true, "fieldId": "grSreIWuiFEWSYrjzbNl", "fieldKey": "contact.where_will_you_workout", "dataType": "RADIO", "options": ["Gym", "Home"]}, {"tag": "RGXtrW2hLlXkw11KqPfG", "type": "multiple_options", "label": "Equipment that you have access to right now", "placeholder": "", "required": true, "fieldId": "RGXtrW2hLlXkw11KqPfG", "fieldKey": "contact.equipment_that_you_have_access_to_right_now", "dataType": "MULTIPLE_OPTIONS", "options": ["Abductor Machine", "Adductor Machine", "Adjustable Bench", "Assisted Pull-up/Dip", "Back Extension", "Cable Station", "Dip Station", "Flat Bench", "Full Line of DBs (5lbs - 100lbs)", "Limited Line of DBs (specify below)", "Glute-Ham Raise", "Jump Rope", "Kettlebells", "Hamstring Leg Curl", "Leg Extension", "Leg Press", "Olympic Barbell & Plates", "Pec Deck", "Pull Up Bar", "Pull-down Station", "Seated Calf", "Smith Machine", "Squat Rack", "Stair Master", "Standing Calf", "Stationary Bike", "Swiss Ball", "Treadmill", "Resistance Bands", "No equipment"]}, {"tag": "CdJHlcF2Ispwt7Q5X2Ip", "type": "text", "label": "If there is any other information you think relevant to your program design, please share it with me below. ", "placeholder": "", "required": true, "fieldId": "CdJHlcF2Ispwt7Q5X2Ip", "fieldKey": "contact.if_there_is_any_other_information_you_think_relevant_to_your_program_design_please_share_it_with_me_below", "dataType": "TEXT"}]}, {"title": "Lifestyle", "questions": [{"tag": "PvZjrix8NzJnCe2XCF8S", "type": "text", "label": "How much cardio are you doing? (describe it below)", "placeholder": "", "required": true, "fieldId": "PvZjrix8NzJnCe2XCF8S", "fieldKey": "contact.how_much_cardio_are_you_doing_describe_it_below", "dataType": "TEXT"}, {"tag": "t1kR1xShPfKirn0S6LhA", "type": "text", "label": "How many steps are you getting per day?", "placeholder": "", "required": true, "fieldId": "t1kR1xShPfKirn0S6LhA", "fieldKey": "contact.how_many_steps_are_you_getting_per_day", "dataType": "TEXT"}, {"tag": "rohogtV3j7Wh8zzVl1z7", "type": "text", "label": "Is there anything you struggle with that we need to know about?", "placeholder": "depression, mindset, giving up, binge eating, etc", "required": true, "fieldId": "rohogtV3j7Wh8zzVl1z7", "fieldKey": "contact.is_there_anything_you_struggle_with_that_we_need_to_know_about", "dataType": "TEXT"}]}, {"title": "Medical History", "questions": [{"tag": "2mhGusYxet5jlWYwDOnn", "type": "text", "label": "Please list any medical diagnoses (e.g. Kidney disease, type II Diabetes, hypertension, etc.) – If none, type “N/A”. If present, are the conditions stable as determined by a qualified health care professional? ", "placeholder": "", "required": true, "fieldId": "2mhGusYxet5jlWYwDOnn", "fieldKey": "contact.please_list_any_medical_diagnoses_eg_kidney_disease_type_ii_diabetes_hypertension_etc__if_none_type_na_if_present_are_the_conditions_stable_as_determined_by_a_qualified_health_care_professional", "dataType": "TEXT"}, {"tag": "Nuvm0nnpriMl7kW4KmNX", "type": "text", "label": "Anything else we need to know about from your medical history? ", "placeholder": "", "required": true, "fieldId": "Nuvm0nnpriMl7kW4KmNX", "fieldKey": "contact.anything_else_we_need_to_know_about_from_your_medical_history", "dataType": "TEXT"}]}, {"title": "Anything else you want to tell us? ", "questions": [{"tag": "VKXIfFy90QB7b7pdbRP9", "type": "text", "label": "Anything else you want to tell us?", "placeholder": "", "required": true, "fieldId": "VKXIfFy90QB7b7pdbRP9", "fieldKey": "contact.anything_else_you_want_to_tell_us", "dataType": "TEXT"}, {"tag": "header", "type": "h1", "label": "<p>We will contact you via Telegram, please download it in your phone, turn notifications on, and make your profile public so we can reach to you. </p>", "placeholder": "header", "required": false}]}]};
+const API = "https://jv-intake.julianhierro.workers.dev";
+const KEY = 'jv_intake_v1';
+const COUNTRIES = "US CA GB AU NZ IE MX BR AR CL CO PE VE EC UY PY BO CR PA GT HN SV NI DO PR CU JM TT BS BB DE FR ES PT IT NL BE LU CH AT DK SE NO FI IS PL CZ SK HU RO BG GR HR SI RS BA ME MK AL LT LV EE UA BY MD TR CY MT IL AE SA QA KW BH OM JO LB EG MA TN DZ ZA NG KE GH ET UG TZ ZW IN PK BD LK NP CN HK TW JP KR SG MY TH VN PH ID KH RU KZ GE AM AZ".split(' ');
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LONG = q => q.dataType === 'LARGE_TEXT' || (q.fieldId && q.type === 'text' && q.label.length > 44);
+
+function field(q, i) {
+  const id = 'q_' + q.tag, req = q.required ? '<span class="req" aria-hidden="true">*</span>' : '';
+  const ph = q.placeholder ? ` placeholder="${esc(q.placeholder)}"` : '';
+  const rq = q.required ? ' required aria-required="true"' : '';
+  const err = '<div class="err-msg">This question is required.</div>';
+  if (q.type === 'h1') {
+    const txt = q.label.replace(/<[^>]+>/g, '').trim();
+    return `<div class="note"><svg viewBox="0 0 24 24" fill="none" stroke="#05aa00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4 20-7z"/></svg><p>${esc(txt)}</p></div>`;
+  }
+  if (q.options) {
+    const multi = q.type === 'checkbox' || q.type === 'multiple_options';
+    const many = q.options.length > 8, stack = !many && q.options.some(o => o.length > 18);
+    const cls = many ? 'opts grid' : stack ? 'opts stack' : 'opts';
+    return `<fieldset class="q" data-tag="${q.tag}" data-req="${q.required ? 1 : 0}" data-kind="${multi ? 'multi' : 'single'}" style="border:0;padding:0;min-width:0"><legend class="lbl">${esc(q.label)}${req}</legend><div class="${cls}">` +
+      q.options.map((o, k) => `<label class="opt"><input type="${multi ? 'checkbox' : 'radio'}" name="${q.tag}" value="${esc(o)}"><span>${esc(o)}</span></label>`).join('') + `</div>${err}</fieldset>`;
+  }
+  let ctl;
+  if (q.tag === 'country') {
+    let names; try { names = new Intl.DisplayNames(['en'], {type:'region'}); } catch (e) {}
+    const list = COUNTRIES.map(c => [c, names ? names.of(c) : c]).sort((a, b) => a[1].localeCompare(b[1]));
+    ctl = `<select id="${id}" name="country" autocomplete="country"${rq}><option value="">${esc(q.placeholder || 'Country')}</option>${list.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select>`;
+  } else if (q.type === 'date') {
+    ctl = `<input type="date" id="${id}" name="${q.tag}" autocomplete="bday"${rq}>`;
+  } else if (LONG(q)) {
+    ctl = `<textarea id="${id}" name="${q.tag}" rows="1"${ph}${rq}></textarea>`;
+  } else {
+    const t = q.tag === 'email' ? 'email' : q.tag === 'phone' ? 'tel' : 'text';
+    const ac = {full_name:'name', email:'email', phone:'tel', state:'address-level1', city:'address-level2', address:'street-address', postal_code:'postal-code'}[q.tag];
+    const im = /age\?/i.test(q.label) ? ' inputmode="numeric"' : '';
+    ctl = `<input type="${t}" id="${id}" name="${q.tag}"${ac ? ` autocomplete="${ac}"` : ''}${im}${ph}${rq}>`;
+  }
+  return `<div class="q" data-tag="${q.tag}" data-req="${q.required ? 1 : 0}"><label for="${id}">${esc(q.label)}${req}</label>${ctl}${err}</div>`;
+}
+
+$('#steps').innerHTML = SURVEY.steps.map((s, i) => `<section class="step" data-i="${i}"><h2>${esc(s.title)}</h2>${s.questions.map(field).join('')}</section>`).join('');
+const steps = [...document.querySelectorAll('.step')], N = steps.length, form = $('#f');
+let cur = 0;
+
+function grow(t) { t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }
+document.querySelectorAll('textarea').forEach(t => t.addEventListener('input', () => grow(t)));
+
+function collect() {
+  const a = {};
+  SURVEY.steps.forEach(s => s.questions.forEach(q => {
+    if (q.type === 'h1') return;
+    if (q.options) {
+      const v = [...form.querySelectorAll(`input[name="${q.tag}"]:checked`)].map(x => x.value);
+      a[q.tag] = (q.type === 'checkbox' || q.type === 'multiple_options') ? v : (v[0] || '');
+    } else {
+      const el = form.elements[q.tag]; a[q.tag] = el ? el.value.trim() : '';
+    }
+  }));
+  return a;
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({a: collect(), cur})); } catch (e) {} }
+function restore() {
+  let d; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+  if (!d || !d.a) return;
+  for (const [k, v] of Object.entries(d.a)) {
+    if (Array.isArray(v) || form.querySelector(`input[type=radio][name="${k}"]`)) {
+      const vals = Array.isArray(v) ? v : [v];
+      form.querySelectorAll(`input[name="${k}"]`).forEach(x => x.checked = vals.includes(x.value));
+    } else if (form.elements[k]) form.elements[k].value = v;
+  }
+  cur = Math.min(Math.max(+d.cur || 0, 0), N - 1);
+  $('#saved').textContent = 'Welcome back. We kept your answers from last time.';
+}
+
+function validStep(i, focus) {
+  let firstBad = null;
+  steps[i].querySelectorAll('.q').forEach(box => {
+    let ok = true;
+    if (box.dataset.kind) ok = box.dataset.req !== '1' || !!box.querySelector('input:checked');
+    else {
+      const el = box.querySelector('input,textarea,select'), v = el.value.trim();
+      if (box.dataset.req === '1' && !v) ok = false;
+      else if (el.type === 'email' && v && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { ok = false; box.querySelector('.err-msg').textContent = 'Please enter a valid email address.'; }
+      if (ok && el.type === 'email') box.querySelector('.err-msg').textContent = 'This question is required.';
+    }
+    box.classList.toggle('bad', !ok);
+    if (!ok && !firstBad) firstBad = box;
+  });
+  if (firstBad && focus) {
+    firstBad.scrollIntoView({behavior: 'smooth', block: 'center'});
+    const el = firstBad.querySelector('input,textarea,select'); if (el) setTimeout(() => el.focus({preventScroll: true}), 250);
+  }
+  return !firstBad;
+}
+form.addEventListener('input', e => { const b = e.target.closest('.q'); if (b && b.classList.contains('bad')) b.classList.remove('bad'); save(); });
+form.addEventListener('change', save);
+
+function show(i, scroll) {
+  cur = i;
+  steps.forEach((s, k) => s.classList.toggle('on', k === i));
+  $('#stepLbl').textContent = `Step ${i + 1} of ${N} · ${SURVEY.steps[i].title.trim()}`;
+  const p = Math.round(i / N * 100);
+  $('#pct').textContent = p + '%'; $('#barFill').style.width = p + '%';
+  $('#back').hidden = i === 0;
+  $('#next').textContent = i === N - 1 ? 'Submit' : 'Next';
+  steps[i].querySelectorAll('textarea').forEach(grow);
+  if (scroll) form.scrollIntoView({behavior: 'smooth', block: 'start'});
+  save();
+}
+$('#back').onclick = () => { if (cur > 0) show(cur - 1, true); };
+form.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type !== 'checkbox' && e.target.type !== 'radio') { e.preventDefault(); $('#next').click(); }
+});
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!validStep(cur, true)) return;
+  if (cur < N - 1) return show(cur + 1, true);
+  for (let i = 0; i < N; i++) if (!validStep(i, false)) { show(i, true); validStep(i, true); return; }
+  const btn = $('#next'), errBox = $('#formErr');
+  btn.disabled = true; btn.textContent = 'Sending…'; errBox.style.display = 'none';
+  try {
+    const r = await fetch(API + '/submit', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({answers: collect(), _hp: form.elements._hp.value, page: location.href})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Something went wrong.');
+    $('#pct').textContent = '100%'; $('#barFill').style.width = '100%';
+    try { localStorage.removeItem(KEY); } catch (e) {}
+    location.href = 'thanks/';
+  } catch (err) {
+    errBox.textContent = 'We could not send your answers: ' + err.message + ' Please try again. Your answers are still saved on this device.';
+    errBox.style.display = 'block'; btn.disabled = false; btn.textContent = 'Submit';
+  }
+});
+restore();
+show(cur, false);
+</script>
+</body>
+</html>

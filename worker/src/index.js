@@ -1,0 +1,141 @@
+// jv-intake — server-side proxy for the Jacked Vegans client questionnaire (intake.jackedvegans.com).
+// POST /submit  { answers: { <tag>: value }, _hp, page }
+//   1. upserts the contact in HighLevel (location UPPOPTGzWHNSjvwnwlA4), writing every answer to the
+//      SAME standard field / custom field id the old GHL survey (RnCvAP2G5GpCx36QSneQ) wrote to
+//   2. tags the contact "client questionnaire submitted"
+//   3. saves the full Q&A as a note on the contact
+//   4. emails the Q&A to every address in NOTIFY_EMAILS (through the location's own email)
+// Secret: GHL_API_KEY (Jacked Vegans Private Integration token). Never sent to the browser.
+import SURVEY from '../../questions.json';
+
+const API = 'https://services.leadconnectorhq.com';
+const ORIGINS = ['https://intake.jackedvegans.com', 'https://julianhierro.github.io'];
+const TAG = 'client questionnaire submitted';
+const QUESTIONS = SURVEY.steps.flatMap(s => s.questions.filter(q => q.type !== 'h1').map(q => ({ ...q, step: s.title.trim() })));
+
+const cors = origin => ({
+  'Access-Control-Allow-Origin': ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '') ? origin : ORIGINS[0],
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type',
+  'Vary': 'Origin'
+});
+const json = (data, status, origin) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json', ...cors(origin) } });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function ghl(env, method, path, body) {
+  const r = await fetch(API + path, {
+    method,
+    headers: { Authorization: 'Bearer ' + env.GHL_API_KEY, Version: '2021-07-28', 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  const data = await r.json().catch(() => ({}));
+  return { ok: r.ok, status: r.status, data };
+}
+
+const shown = v => Array.isArray(v) ? v.join(', ') : String(v ?? '');
+
+function clean(answers) {
+  const a = {}, missing = [];
+  for (const q of QUESTIONS) {
+    let v = answers[q.tag];
+    if (q.options) {
+      const allowed = new Set(q.options);
+      const list = (Array.isArray(v) ? v : v ? [v] : []).map(String).filter(x => allowed.has(x));
+      v = q.type === 'checkbox' || q.type === 'multiple_options' ? list : (list[0] || '');
+    } else v = String(v ?? '').trim().slice(0, 5000);
+    if (q.required && !(Array.isArray(v) ? v.length : v)) missing.push(q.label.trim());
+    a[q.tag] = v;
+  }
+  return { a, missing };
+}
+
+function contactBody(env, a) {
+  const parts = a.full_name.split(/\s+/).filter(Boolean);
+  const body = {
+    locationId: env.LOCATION_ID,
+    email: a.email.toLowerCase(),
+    name: a.full_name,
+    firstName: parts[0] || '',
+    lastName: parts.slice(1).join(' '),
+    phone: a.phone,
+    address1: a.address,
+    city: a.city,
+    state: a.state,
+    postalCode: a.postal_code,
+    source: 'Client Questionnaire (intake.jackedvegans.com)',
+    customFields: QUESTIONS.filter(q => q.fieldId).map(q => ({ id: q.fieldId, field_value: a[q.tag] }))
+      .filter(f => Array.isArray(f.field_value) ? f.field_value.length : f.field_value !== '')
+  };
+  if (/^\d{4}-\d{2}-\d{2}$/.test(a.date_of_birth)) body.dateOfBirth = a.date_of_birth;
+  if (/^[A-Z]{2}$/.test(a.country)) body.country = a.country;
+  return body;
+}
+
+function transcript(a) {
+  let step = '', out = [];
+  for (const q of QUESTIONS) {
+    if (q.step !== step) { step = q.step; out.push(`\n== ${step} ==`); }
+    out.push(`${q.label.trim()}\n${shown(a[q.tag]) || '—'}`);
+  }
+  return out.join('\n\n').trim();
+}
+
+function emailHtml(a, contactId, env) {
+  let step = '', rows = '';
+  for (const q of QUESTIONS) {
+    if (q.step !== step) { step = q.step; rows += `<tr><td style="padding:18px 0 6px;font:800 13px Arial;color:#05aa00;text-transform:uppercase;letter-spacing:.05em">${esc(step)}</td></tr>`; }
+    rows += `<tr><td style="padding:8px 0;border-bottom:1px solid #eee"><div style="font:bold 14px Arial;color:#141714">${esc(q.label.trim())}</div><div style="font:14px/1.5 Arial;color:#333;white-space:pre-wrap;margin-top:3px">${esc(shown(a[q.tag]) || '—')}</div></td></tr>`;
+  }
+  const link = `https://app.gohighlevel.com/v2/location/${env.LOCATION_ID}/contacts/detail/${contactId}`;
+  return `<div style="max-width:640px;margin:0 auto;font-family:Arial"><h2 style="font:800 20px Arial;margin:0 0 4px">New client questionnaire: ${esc(a.full_name)}</h2>
+<p style="margin:0 0 6px;color:#555">${esc(a.email)} · ${esc(a.phone)}</p><p style="margin:0 0 10px"><a href="${link}" style="color:#05aa00;font-weight:bold">Open contact in HighLevel</a></p>
+<table style="width:100%;border-collapse:collapse">${rows}</table></div>`;
+}
+
+async function notify(env, a, contactId) {
+  const to = String(env.NOTIFY_EMAILS || '').split(',').map(s => s.trim()).filter(Boolean);
+  const subject = `New client questionnaire: ${a.full_name}`;
+  const html = emailHtml(a, contactId, env);
+  const results = await Promise.all(to.map(async email => {
+    // The email goes to a HighLevel contact, so find or create the team member's contact by email (no other fields touched).
+    const up = await ghl(env, 'POST', '/contacts/upsert', { locationId: env.LOCATION_ID, email });
+    const id = up.data?.contact?.id;
+    if (!id) return { email, error: 'upsert ' + up.status };
+    const m = await ghl(env, 'POST', '/conversations/messages', { type: 'Email', contactId: id, subject, html, ...(env.EMAIL_FROM ? { emailFrom: env.EMAIL_FROM } : {}) });
+    return { email, status: m.status, ok: m.ok, ...(m.ok ? {} : { detail: JSON.stringify(m.data).slice(0, 200) }) };
+  }));
+  return results;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    const origin = request.headers.get('Origin') || '';
+    const url = new URL(request.url);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
+    if (url.pathname === '/' && request.method === 'GET') return json({ ok: true, service: 'jv-intake', key: !!env.GHL_API_KEY }, 200, origin);
+    if (url.pathname !== '/submit' || request.method !== 'POST') return json({ ok: false, error: 'Not found.' }, 404, origin);
+
+    let body;
+    try { body = await request.json(); } catch { return json({ ok: false, error: 'Bad request.' }, 400, origin); }
+    if (body._hp) return json({ ok: true }, 200, origin); // honeypot: pretend success for bots
+    if (!env.GHL_API_KEY) return json({ ok: false, error: 'The form is not connected yet.' }, 503, origin);
+
+    const { a, missing } = clean(body.answers || {});
+    if (missing.length) return json({ ok: false, error: 'Please answer: ' + missing.slice(0, 3).join('; ') }, 400, origin);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email)) return json({ ok: false, error: 'Please enter a valid email address.' }, 400, origin);
+
+    const up = await ghl(env, 'POST', '/contacts/upsert', contactBody(env, a));
+    const id = up.data?.contact?.id;
+    if (!id) {
+      console.log('upsert failed', up.status, JSON.stringify(up.data).slice(0, 500));
+      return json({ ok: false, error: 'We could not save your answers right now.' }, 502, origin);
+    }
+    ctx.waitUntil((async () => {
+      const tag = await ghl(env, 'POST', `/contacts/${id}/tags`, { tags: [TAG] });
+      const note = await ghl(env, 'POST', `/contacts/${id}/notes`, { body: 'Client Questionnaire (intake.jackedvegans.com)\n\n' + transcript(a) });
+      const mail = await notify(env, a, id);
+      console.log('after-submit', id, 'tag', tag.status, 'note', note.status, JSON.stringify(mail));
+    })());
+    return json({ ok: true, contactId: id }, 200, origin);
+  }
+};
