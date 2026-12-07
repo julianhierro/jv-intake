@@ -170,7 +170,7 @@ function collect() {
 function save() { try { localStorage.setItem(KEY, JSON.stringify({a: collect(), cur})); } catch (e) {} }
 function restore() {
   let d; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-  if (!d || !d.a) return;
+  if (!d || !d.a || !Object.values(d.a).some(v => Array.isArray(v) ? v.length : v)) return;
   for (const [k, v] of Object.entries(d.a)) {
     if (Array.isArray(v) || form.querySelector(`input[type=radio][name="${k}"]`)) {
       const vals = Array.isArray(v) ? v : [v];
