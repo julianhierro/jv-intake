@@ -1,7 +1,7 @@
 # jv-intake
 
 Jacked Vegans client questionnaire — redesign of the GHL survey `RnCvAP2G5GpCx36QSneQ`
-(info.jackedvegan.com/jacked-vegan-client-questionnaire). Target URL: https://intake.jackedvegans.com
+(info.jackedvegan.com/jacked-vegan-client-questionnaire). URL: https://intake.jackedvegans.com
 
 - `questions.json` — every question, option, placeholder and required flag, verbatim from the GHL survey, with the GHL field id each answer writes to.
 - `template.html` + `python3 build.py` → `index.html`. Edit questions in questions.json only with Julian's OK.
