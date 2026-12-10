@@ -9,7 +9,7 @@
 import SURVEY from '../../questions.json';
 
 const API = 'https://services.leadconnectorhq.com';
-const ORIGINS = ['https://intake.jackedvegans.com', 'https://julianhierro.github.io'];
+const ORIGINS = ['https://intake.jackedvegans.com', 'https://pictures.jackedvegans.com', 'https://julianhierro.github.io'];
 const TAG = 'client questionnaire submitted';
 const QUESTIONS = SURVEY.steps.flatMap(s => s.questions.filter(q => q.type !== 'h1').map(q => ({ ...q, step: s.title.trim() })));
 
@@ -107,12 +107,86 @@ async function notify(env, a, contactId) {
   return results;
 }
 
+// ---------- POST /pictures (pictures.jackedvegans.com) ----------
+// multipart: name, email, cid (optional HighLevel contact id from an email link), consent (Yes|No), front, side, back
+// Uploads each photo straight into the contact's FILE_UPLOAD custom field (the old homework-pictures form's fields),
+// so the pictures show on the contact's profile; saves the social-sharing answer, tags the contact and adds a note.
+const PHOTO_FIELDS = { front: 'sLIR1dtOm5DWq49k4tVY', side: 'jqwrc8IBgi3B1BZ12WP3', back: '1U3TtsEgxUhgKg4DRGT6' };
+const CONSENT_FIELD = 'sOGtsDU6ALFwKrn1qc5M';
+const PICTURES_TAG = 'progress pictures submitted';
+const MAX_FILE = 25 * 1024 * 1024;
+
+async function pictures(request, env, ctx, origin) {
+  let fd;
+  try { fd = await request.formData(); } catch { return json({ ok: false, error: 'Bad request.' }, 400, origin); }
+  if (fd.get('_hp')) return json({ ok: true }, 200, origin);
+  if (!env.GHL_API_KEY) return json({ ok: false, error: 'The form is not connected yet.' }, 503, origin);
+
+  const consent = String(fd.get('consent') || '');
+  if (!['Yes', 'No'].includes(consent)) return json({ ok: false, error: 'Please answer: May we share your images on social media channels?' }, 400, origin);
+  const photos = {};
+  for (const slot of Object.keys(PHOTO_FIELDS)) {
+    const f = fd.get(slot);
+    if (!f || typeof f === 'string' || !f.size) return json({ ok: false, error: `Please add your ${slot.toUpperCase()} picture.` }, 400, origin);
+    if (f.size > MAX_FILE) return json({ ok: false, error: `Your ${slot.toUpperCase()} picture is too large (max 25 MB).` }, 400, origin);
+    photos[slot] = f;
+  }
+
+  // Who is it? A contact id from an email link wins; otherwise find or create the contact by email.
+  let id = '', name = String(fd.get('name') || '').trim().slice(0, 200);
+  const email = String(fd.get('email') || '').trim().toLowerCase();
+  const cid = String(fd.get('cid') || '');
+  if (/^[A-Za-z0-9]{10,40}$/.test(cid)) {
+    const c = await ghl(env, 'GET', `/contacts/${cid}`);
+    if (c.ok && c.data?.contact?.locationId === env.LOCATION_ID) { id = cid; name = name || c.data.contact.contactName || c.data.contact.firstName || ''; }
+  }
+  if (!id) {
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'Please enter a valid email address.' }, 400, origin);
+    const parts = name.split(/\s+/).filter(Boolean);
+    const body = { locationId: env.LOCATION_ID, email, source: 'Progress pictures (pictures.jackedvegans.com)' };
+    if (parts.length) Object.assign(body, { firstName: parts[0], lastName: parts.slice(1).join(' ') });
+    const up = await ghl(env, 'POST', '/contacts/upsert', body);
+    id = up.data?.contact?.id || '';
+    if (!id) {
+      console.log('pictures upsert failed', up.status, JSON.stringify(up.data).slice(0, 400));
+      return json({ ok: false, error: 'We could not save your pictures right now.' }, 502, origin);
+    }
+  }
+
+  // Upload the three files into the contact's file-upload fields (key format "<customFieldId>_<anyId>").
+  const out = new FormData();
+  for (const [slot, f] of Object.entries(photos)) {
+    const ext = (f.name.match(/\.(\w{2,5})$/) || [, 'jpg'])[1].toLowerCase();
+    out.append(`${PHOTO_FIELDS[slot]}_${crypto.randomUUID()}`, new File([f], `${slot}-${Date.now()}.${ext}`, { type: f.type || 'image/jpeg' }));
+  }
+  const r = await fetch(`${API}/forms/upload-custom-files?contactId=${id}&locationId=${env.LOCATION_ID}`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + env.GHL_API_KEY, Version: '2021-07-28', Accept: 'application/json' },
+    body: out
+  });
+  const upl = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    console.log('pictures upload failed', r.status, JSON.stringify(upl).slice(0, 400));
+    return json({ ok: false, error: 'We could not save your pictures right now.' }, 502, origin);
+  }
+
+  ctx.waitUntil((async () => {
+    const cf = await ghl(env, 'PUT', `/contacts/${id}`, { customFields: [{ id: CONSENT_FIELD, field_value: [consent] }] });
+    const tag = await ghl(env, 'POST', `/contacts/${id}/tags`, { tags: [PICTURES_TAG] });
+    const links = Object.values(upl.uploadedFiles || {}).join('\n');
+    const note = await ghl(env, 'POST', `/contacts/${id}/notes`, { body: `Progress pictures (pictures.jackedvegans.com)\nMay we share your images on social media channels? ${consent}\n\n${links}`.trim() });
+    console.log('pictures', id, 'upload', r.status, 'consent', cf.status, 'tag', tag.status, 'note', note.status);
+  })());
+  return json({ ok: true, contactId: id }, 200, origin);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin') || '';
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (url.pathname === '/' && request.method === 'GET') return json({ ok: true, service: 'jv-intake', key: !!env.GHL_API_KEY }, 200, origin);
+    if (url.pathname === '/pictures' && request.method === 'POST') return pictures(request, env, ctx, origin);
     if (url.pathname !== '/submit' || request.method !== 'POST') return json({ ok: false, error: 'Not found.' }, 404, origin);
 
     let body;
