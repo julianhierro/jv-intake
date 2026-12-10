@@ -9,7 +9,7 @@
 import SURVEY from '../../questions.json';
 
 const API = 'https://services.leadconnectorhq.com';
-const ORIGINS = ['https://intake.jackedvegans.com', 'https://pictures.jackedvegans.com', 'https://julianhierro.github.io'];
+const ORIGINS = ['https://intake.jackedvegans.com', 'https://pictures.jackedvegans.com', 'https://coaching.jackedvegans.com', 'https://julianhierro.github.io'];
 const TAG = 'client questionnaire submitted';
 const QUESTIONS = SURVEY.steps.flatMap(s => s.questions.filter(q => q.type !== 'h1').map(q => ({ ...q, step: s.title.trim() })));
 
@@ -179,6 +179,54 @@ async function pictures(request, env, ctx, origin) {
   return json({ ok: true, contactId: id }, 200, origin);
 }
 
+// ---------- POST /coaching-apply (coaching.jackedvegans.com) ----------
+// JSON: first_name, last_name, email, phone, instagram, reason, + checkbox arrays. Same questions and the same
+// HighLevel custom fields as the old popup form on info.jackedvegan.com/jacked-vegans-fitness-coaching-page.
+const COACH_TEXT = { phone: 'bc6M99IoR6fvbPXFSM0t', instagram: 'XDkljAoFhwcC4d4rfmcY', reason: '7TcqQGQcjaDtKtTiaOkr' };
+const COACH_BOXES = {
+  goals: ['rnQPXxqDf1So4KklhLSU', ['Weight | Fat-loss', 'Tone-up', 'Improve Health', 'Build my booty', 'All the above']],
+  habits: ['qmjho6fZYpyqgp3yBziB', ['Procrastination', 'Emotional eating ', 'Binge eating', 'Laziness ', 'No structure', 'Other']],
+  why_now: ['qq7hlTbnailBhlyN627y', ["I'm tired of the image I see in the mirror.", "I'm concerned about my health.", 'My energy levels are non-existent', "I feel lost and don't know how to accomplish my fitness goals", 'All of the above']],
+  how_soon: ['evzF8tab6LAmw3PVUSV8', ["NOW I CAN'T WAIT!! (or within 1 week)", "Within 1-2 months (please, comeback when you're ready to start now)"]],
+  invest: ['xbqFXk1OAbbSkgFJe2Iu', ["Yes, I'm ready to invest financially, emotionally, and with my time and energy change my life.", "No, I'm not ready (STOP filling this form, and come back when you're ready)"]],
+  attend: ['8MmkiBPANOQozrx9230J', ["Yes, I understand, and I'll be there on time and ready", "Not sure if I'll make it (please don't book)"]],
+};
+const COACH_TAG = 'coaching application';
+
+async function coachingApply(request, env, ctx, origin) {
+  let b;
+  try { b = await request.json(); } catch { return json({ ok: false, error: 'Bad request.' }, 400, origin); }
+  if (b._hp) return json({ ok: true }, 200, origin);
+  if (!env.GHL_API_KEY) return json({ ok: false, error: 'The form is not connected yet.' }, 503, origin);
+  const t = k => String(b[k] || '').trim().slice(0, 500);
+  const first = t('first_name'), last = t('last_name'), email = t('email').toLowerCase(), phone = t('phone');
+  if (!first || !last || !phone) return json({ ok: false, error: 'Please fill in every required field.' }, 400, origin);
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'Please enter a valid email address.' }, 400, origin);
+  const boxes = {};
+  for (const [k, [, allowed]] of Object.entries(COACH_BOXES)) boxes[k] = (Array.isArray(b[k]) ? b[k] : []).filter(v => allowed.includes(v));
+  if (!boxes.goals.length) return json({ ok: false, error: 'Please pick at least one goal.' }, 400, origin);
+
+  const customFields = [];
+  for (const [k, id] of Object.entries(COACH_TEXT)) if (t(k)) customFields.push({ id, field_value: t(k) });
+  for (const [k, [id]] of Object.entries(COACH_BOXES)) if (boxes[k].length) customFields.push({ id, field_value: boxes[k] });
+  const body = { locationId: env.LOCATION_ID, firstName: first, lastName: last, email, phone, source: 'Coaching application (coaching.jackedvegans.com)', customFields };
+  let up = await ghl(env, 'POST', '/contacts/upsert', body);
+  if (!up.data?.contact?.id) { delete body.phone; up = await ghl(env, 'POST', '/contacts/upsert', body); } // a badly formatted phone makes HighLevel refuse the whole upsert
+  const id = up.data?.contact?.id || '';
+  if (!id) {
+    console.log('coaching upsert failed', up.status, JSON.stringify(up.data).slice(0, 400));
+    return json({ ok: false, error: 'We could not save your application right now.' }, 502, origin);
+  }
+  ctx.waitUntil((async () => {
+    const tag = await ghl(env, 'POST', `/contacts/${id}/tags`, { tags: [COACH_TAG] });
+    const lines = [`Coaching application (coaching.jackedvegans.com)`, `Phone: ${phone}`, `Instagram: ${t('instagram')}`, `Main reason: ${t('reason')}`]
+      .concat(Object.entries(boxes).map(([k, v]) => `${k.replace('_', ' ')}: ${v.map(s => s.trim()).join('; ')}`));
+    const note = await ghl(env, 'POST', `/contacts/${id}/notes`, { body: lines.join('\n') });
+    console.log('coaching', id, 'tag', tag.status, 'note', note.status);
+  })());
+  return json({ ok: true, contactId: id }, 200, origin);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin') || '';
@@ -186,6 +234,7 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (url.pathname === '/' && request.method === 'GET') return json({ ok: true, service: 'jv-intake', key: !!env.GHL_API_KEY }, 200, origin);
     if (url.pathname === '/pictures' && request.method === 'POST') return pictures(request, env, ctx, origin);
+    if (url.pathname === '/coaching-apply' && request.method === 'POST') return coachingApply(request, env, ctx, origin);
     if (url.pathname !== '/submit' || request.method !== 'POST') return json({ ok: false, error: 'Not found.' }, 404, origin);
 
     let body;
