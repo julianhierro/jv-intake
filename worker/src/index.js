@@ -113,7 +113,7 @@ async function notify(env, a, contactId) {
 // so the pictures show on the contact's profile; saves the social-sharing answer, tags the contact and adds a note.
 const PHOTO_FIELDS = { front: 'sLIR1dtOm5DWq49k4tVY', side: 'jqwrc8IBgi3B1BZ12WP3', back: '1U3TtsEgxUhgKg4DRGT6' };
 const CONSENT_FIELD = 'sOGtsDU6ALFwKrn1qc5M';
-const PICTURES_TAG = 'progress pictures submitted';
+const PICTURES_TAGS = ['progress pictures submitted', 'homework submitted'];
 const MAX_FILE = 25 * 1024 * 1024;
 
 async function pictures(request, env, ctx, origin) {
@@ -171,7 +171,7 @@ async function pictures(request, env, ctx, origin) {
 
   ctx.waitUntil((async () => {
     const cf = consent ? await ghl(env, 'PUT', `/contacts/${id}`, { customFields: [{ id: CONSENT_FIELD, field_value: [consent] }] }) : { status: '-' };
-    const tag = await ghl(env, 'POST', `/contacts/${id}/tags`, { tags: [PICTURES_TAG] });
+    const tag = await ghl(env, 'POST', `/contacts/${id}/tags`, { tags: PICTURES_TAGS });
     const links = Object.values(upl.uploadedFiles || {}).join('\n');
     const note = await ghl(env, 'POST', `/contacts/${id}/notes`, { body: `Progress pictures (pictures.jackedvegans.com)\n${consent ? `May we share your images on social media channels? ${consent}\n` : ''}\n${links}`.trim() });
     console.log('pictures', id, 'upload', r.status, 'consent', cf.status, 'tag', tag.status, 'note', note.status);
