@@ -108,7 +108,7 @@ async function notify(env, a, contactId) {
 }
 
 // ---------- POST /pictures (pictures.jackedvegans.com) ----------
-// multipart: name, email, cid (optional HighLevel contact id from an email link), consent (Yes|No), front, side, back
+// multipart: name, email, cid (optional HighLevel contact id from an email link), front, side, back, consent (optional Yes|No)
 // Uploads each photo straight into the contact's FILE_UPLOAD custom field (the old homework-pictures form's fields),
 // so the pictures show on the contact's profile; saves the social-sharing answer, tags the contact and adds a note.
 const PHOTO_FIELDS = { front: 'sLIR1dtOm5DWq49k4tVY', side: 'jqwrc8IBgi3B1BZ12WP3', back: '1U3TtsEgxUhgKg4DRGT6' };
@@ -122,8 +122,7 @@ async function pictures(request, env, ctx, origin) {
   if (fd.get('_hp')) return json({ ok: true }, 200, origin);
   if (!env.GHL_API_KEY) return json({ ok: false, error: 'The form is not connected yet.' }, 503, origin);
 
-  const consent = String(fd.get('consent') || '');
-  if (!['Yes', 'No'].includes(consent)) return json({ ok: false, error: 'Please answer: May we share your images on social media channels?' }, 400, origin);
+  const consent = ['Yes', 'No'].includes(String(fd.get('consent'))) ? String(fd.get('consent')) : ''; // question removed from the page 2026-12-10; kept optional
   const photos = {};
   for (const slot of Object.keys(PHOTO_FIELDS)) {
     const f = fd.get(slot);
@@ -171,10 +170,10 @@ async function pictures(request, env, ctx, origin) {
   }
 
   ctx.waitUntil((async () => {
-    const cf = await ghl(env, 'PUT', `/contacts/${id}`, { customFields: [{ id: CONSENT_FIELD, field_value: [consent] }] });
+    const cf = consent ? await ghl(env, 'PUT', `/contacts/${id}`, { customFields: [{ id: CONSENT_FIELD, field_value: [consent] }] }) : { status: '-' };
     const tag = await ghl(env, 'POST', `/contacts/${id}/tags`, { tags: [PICTURES_TAG] });
     const links = Object.values(upl.uploadedFiles || {}).join('\n');
-    const note = await ghl(env, 'POST', `/contacts/${id}/notes`, { body: `Progress pictures (pictures.jackedvegans.com)\nMay we share your images on social media channels? ${consent}\n\n${links}`.trim() });
+    const note = await ghl(env, 'POST', `/contacts/${id}/notes`, { body: `Progress pictures (pictures.jackedvegans.com)\n${consent ? `May we share your images on social media channels? ${consent}\n` : ''}\n${links}`.trim() });
     console.log('pictures', id, 'upload', r.status, 'consent', cf.status, 'tag', tag.status, 'note', note.status);
   })());
   return json({ ok: true, contactId: id }, 200, origin);
