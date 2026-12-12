@@ -9,3 +9,7 @@ LOCATION_ID = "UPPOPTGzWHNSjvwnwlA4"
 
 [observability]
 enabled = true
+
+[[kv_namespaces]]
+binding = "DRAFTS"
+id = "77062caa38b047d09786d21647f4f3e9"

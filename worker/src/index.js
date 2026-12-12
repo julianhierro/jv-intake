@@ -15,7 +15,7 @@ const QUESTIONS = SURVEY.steps.flatMap(s => s.questions.filter(q => q.type !== '
 
 const cors = origin => ({
   'Access-Control-Allow-Origin': ORIGINS.includes(origin) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '') ? origin : ORIGINS[0],
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type',
   'Vary': 'Origin'
 });
@@ -227,12 +227,56 @@ async function coachingApply(request, env, ctx, origin) {
   return json({ ok: true, contactId: id }, 200, origin);
 }
 
+// ---------- Save & finish later ----------
+// POST /save  { answers, cur, id? } -> stores the draft in KV (90 days) under an unguessable id and,
+// the first time (or when the email changes), emails the client their resume link through HighLevel.
+// GET /draft?id=<id> -> { ok, a, cur }
+const RESUME_BASE = 'https://intake.jackedvegans.com/';
+const DRAFT_TTL = 90 * 24 * 3600;
+const newId = () => [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join('');
+
+async function saveDraft(request, env, origin) {
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: 'Bad request.' }, 400, origin); }
+  const a = body.answers && typeof body.answers === 'object' ? body.answers : {};
+  const email = String(a.email || '').trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json({ ok: false, error: 'Add your email on step 1 first, so we can send you the link.' }, 400, origin);
+  if (JSON.stringify(a).length > 100000) return json({ ok: false, error: 'Too large.' }, 413, origin);
+  let id = /^[a-f0-9]{32}$/.test(body.id || '') ? body.id : '';
+  const prev = id ? await env.DRAFTS.get('d:' + id, 'json') : null;
+  if (!prev) id = newId();
+  const link = RESUME_BASE + '?r=' + id;
+  let emailed = prev?.mailedTo === email;
+  if (!emailed && env.GHL_API_KEY) {
+    const up = await ghl(env, 'POST', '/contacts/upsert', { locationId: env.LOCATION_ID, email });
+    const cid = up.data?.contact?.id;
+    if (cid) {
+      const html = `<p>Hi${a.full_name ? ' ' + esc(String(a.full_name).split(' ')[0]) : ''},</p><p>Your questionnaire answers are saved. Use this link to finish it any time, on any device:</p><p><a href="${link}">${link}</a></p><p>Jacked Vegans</p>`;
+      const m = await ghl(env, 'POST', '/conversations/messages', { type: 'Email', contactId: cid, subject: 'Finish your Jacked Vegans questionnaire', html, ...(env.EMAIL_FROM ? { emailFrom: env.EMAIL_FROM } : {}) });
+      emailed = m.ok;
+      console.log('draft-mail', id, m.status);
+    }
+  }
+  await env.DRAFTS.put('d:' + id, JSON.stringify({ a, cur: +body.cur || 0, savedAt: new Date().toISOString(), mailedTo: emailed ? email : '' }), { expirationTtl: DRAFT_TTL });
+  return json({ ok: true, id, link, emailed }, 200, origin);
+}
+
+async function getDraft(url, env, origin) {
+  const id = url.searchParams.get('id') || '';
+  if (!/^[a-f0-9]{32}$/.test(id)) return json({ ok: false }, 404, origin);
+  const d = await env.DRAFTS.get('d:' + id, 'json');
+  if (!d) return json({ ok: false }, 404, origin);
+  return json({ ok: true, a: d.a, cur: d.cur }, 200, origin);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const origin = request.headers.get('Origin') || '';
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors(origin) });
     if (url.pathname === '/' && request.method === 'GET') return json({ ok: true, service: 'jv-intake', key: !!env.GHL_API_KEY }, 200, origin);
+    if (url.pathname === '/save' && request.method === 'POST') return saveDraft(request, env, origin);
+    if (url.pathname === '/draft' && request.method === 'GET') return getDraft(url, env, origin);
     if (url.pathname === '/pictures' && request.method === 'POST') return pictures(request, env, ctx, origin);
     if (url.pathname === '/coaching-apply' && request.method === 'POST') return coachingApply(request, env, ctx, origin);
     if (url.pathname !== '/submit' || request.method !== 'POST') return json({ ok: false, error: 'Not found.' }, 404, origin);

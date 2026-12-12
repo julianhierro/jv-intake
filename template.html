@@ -73,6 +73,15 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--g);backg
 .saved{max-width:640px;margin:14px auto 0;text-align:center;font-size:13px;color:var(--mute)}
 .form-err{display:none;margin:0 20px 18px;padding:12px 14px;border-radius:12px;background:#fdecec;color:var(--err);font-size:14.5px}
 .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.later{max-width:640px;margin:16px auto 0;text-align:center}
+.btn-later{font:600 15px Inter,sans-serif;background:#fff;color:var(--g-dark);border:1.5px solid var(--g);border-radius:12px;padding:12px 20px;cursor:pointer;min-height:48px}
+.btn-later:hover{background:var(--g-soft)}
+.btn-later[disabled]{opacity:.6;cursor:default}
+.later-box{display:none;margin:12px auto 0;max-width:640px;background:var(--g-soft);border:1px solid #c5ebc3;border-radius:var(--r);padding:14px 16px;font-size:14.5px;text-align:left}
+.later-box.err{background:#fdecec;border-color:#f3c2c2;color:var(--err)}
+.later-box .lnk{display:flex;gap:8px;margin-top:10px}
+.later-box input{flex:1;min-width:0;font:inherit;font-size:14px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;background:#fff}
+.later-box button{font:600 14px Inter,sans-serif;border:0;border-radius:10px;padding:9px 14px;background:var(--g);color:#fff;cursor:pointer}
 footer{text-align:center;color:var(--mute);font-size:13px;margin-top:22px}
 @media (min-width:700px){.hero{padding:40px 20px 86px}.step{padding:30px 34px 10px}.prog{padding:18px 34px 14px}.nav{position:static;background:none;border:0;backdrop-filter:none;padding:0 34px 30px}.nav-in{max-width:none}.wrap{padding-bottom:60px}.opts.grid{grid-template-columns:1fr 1fr 1fr}}
 </style>
@@ -99,6 +108,8 @@ footer{text-align:center;color:var(--mute);font-size:13px;margin-top:22px}
       <button type="submit" class="btn btn-next" id="next">Next</button>
     </div></div>
   </form>
+  <div class="later"><button type="button" class="btn-later" id="later">Save &amp; finish later</button></div>
+  <div class="later-box" id="laterBox"></div>
   <p class="saved" id="saved">Your answers save on this device as you go.</p>
   <footer>Jacked Vegans</footer>
 </main>
@@ -233,15 +244,49 @@ form.addEventListener('submit', async e => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.ok) throw new Error(d.error || 'Something went wrong.');
     $('#pct').textContent = '100%'; $('#barFill').style.width = '100%';
-    try { localStorage.removeItem(KEY); } catch (e) {}
+    try { localStorage.removeItem(KEY); localStorage.removeItem(RID); } catch (e) {}
     location.href = 'thanks/';
   } catch (err) {
     errBox.textContent = 'We could not send your answers: ' + err.message + ' Please try again. Your answers are still saved on this device.';
     errBox.style.display = 'block'; btn.disabled = false; btn.textContent = 'Submit';
   }
 });
-restore();
-show(cur, false);
+const RID = 'jv_intake_rid';
+$('#later').onclick = async () => {
+  save();
+  const btn = $('#later'), box = $('#laterBox');
+  btn.disabled = true; btn.textContent = 'Saving…'; box.className = 'later-box'; box.style.display = 'none';
+  try {
+    let rid = ''; try { rid = localStorage.getItem(RID) || ''; } catch (e) {}
+    const r = await fetch(API + '/save', {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({answers: collect(), cur, id: rid})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || 'Something went wrong. Please try again.');
+    try { localStorage.setItem(RID, d.id); } catch (e) {}
+    const em = esc(collect().email);
+    box.innerHTML = '<b>Saved.</b> ' + (d.emailed ? 'We emailed your link to ' + em + '. ' : '') +
+      'Open this link any time, on any device, to pick up where you left off:' +
+      '<div class="lnk"><input readonly value="' + esc(d.link) + '"><button type="button">Copy</button></div>';
+    box.querySelector('button').onclick = e => { const i = box.querySelector('input'); i.select(); try { navigator.clipboard.writeText(i.value); } catch (x) { document.execCommand('copy'); } e.target.textContent = 'Copied'; };
+  } catch (err) {
+    box.className = 'later-box err'; box.textContent = err.message;
+  }
+  box.style.display = 'block'; btn.disabled = false; btn.textContent = 'Save & finish later';
+};
+
+(async () => {
+  const rid = new URLSearchParams(location.search).get('r');
+  if (rid) {
+    try {
+      const r = await fetch(API + '/draft?id=' + encodeURIComponent(rid));
+      const d = await r.json();
+      if (d.ok && d.a) { localStorage.setItem(KEY, JSON.stringify({a: d.a, cur: d.cur})); localStorage.setItem(RID, rid); }
+    } catch (e) {}
+    history.replaceState(null, '', location.pathname);
+  }
+  restore();
+  show(cur, false);
+})();
 </script>
 </body>
 </html>
