@@ -16,7 +16,10 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 h1,h2,.mont{font-family:Montserrat,Inter,sans-serif}
-.hero{background:#0b0d0b;color:#fff;text-align:center;padding:28px 20px 76px}
+.hero{background:#0b0d0b;color:#fff;text-align:center;padding:28px 20px 76px;position:relative}
+.home{position:absolute;top:14px;left:14px;display:inline-flex;align-items:center;gap:6px;color:#fff;text-decoration:none;font-size:14px;font-weight:600;padding:8px 14px;border:1px solid rgba(255,255,255,.28);border-radius:999px;background:rgba(255,255,255,.06)}
+.home:hover{border-color:var(--g);background:rgba(5,170,0,.16)}
+@media (max-width:480px){.hero{padding-top:58px}}
 .hero img{width:min(220px,58vw);height:auto;display:block;margin:0 auto 18px}
 .hero h1{font-size:clamp(22px,5.6vw,30px);font-weight:800;line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
 .hero p{max-width:560px;margin:0 auto 8px;color:#cfd6cf;font-size:15.5px}
@@ -88,6 +91,7 @@ footer{text-align:center;color:var(--mute);font-size:13px;margin-top:22px}
 </head>
 <body>
 <header class="hero">
+  <a class="home" href="https://start.jackedvegans.com/start-here/">&larr; Back to checklist</a>
   <img src="assets/logo.png" alt="Jacked Vegans" width="1186" height="774">
   <h1>Welcome to the Jacked Vegans Academy</h1>
   <p>Please, fill out this questionnaire in as much detail as possible. We'll use this information to build out your initial nutrition and training plans</p>
